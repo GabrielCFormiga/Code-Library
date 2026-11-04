@@ -992,6 +992,65 @@ ea0     cout << ans/2 << "\n";
 69a }
 \end{lstlisting}
 
+\subsection{Strongly Connected Components (Kosaraju)}
+\begin{lstlisting}
+// Encontra as componentes fortemente conexas de um grafo direcionado
+// run() retorna comp, onde comp[u] e o id da componente de u
+//
+// Os ids seguem a ordem topologica do grafo condensado:
+// se existe aresta comp[u] -> comp[v] (com comp[u] != comp[v]), entao comp[u] < comp[v]
+//
+// V = {0, 1, 2, ..., N - 1}
+// O(N + M) : M = |E|, N = |V|
+
+bf0 struct SCC {
+1a8     int n;
+b7c     vector<vector<int>> adj, inv;
+    
+224     SCC(int n): n(n), adj(n), inv(n) {}
+    
+010     void add_edge(int a, int b) {
+fab         adj[a].push_back(b);
+a6a         inv[b].push_back(a);
+734     }
+    
+aad     void dfs1(vector<int>& vis, vector<int>& topo, int u) {
+b9c         vis[u] = true;
+d1c         for (auto v : adj[u]) {
+886             if (vis[v]) continue;
+56f             dfs1(vis, topo, v);
+9f2         }
+ab4         topo.push_back(u);
+485     }
+    
+2f6     void dfs2(vector<int>& comp, int c, int u) {
+289         comp[u] = c;
+9e3         for (auto v : inv[u]) {
+14b             if (comp[v] == -1) dfs2(comp, c, v);
+386         }
+3b6     }
+    
+581     vector<int> run() {
+70e         vector<int> vis(n), topo;
+687         for (int u = 0; u < n; u++) {
+497             if (vis[u]) continue;
+807             dfs1(vis, topo, u);
+d1d         }
+    
+a9c         reverse(topo.begin(), topo.end());
+    
+324         vector<int> comp(n, -1);
+aff         int c = 0;
+56d         for (auto u : topo) {
+9ef             if (comp[u] != -1) continue;
+dfe             dfs2(comp, c, u);
+6a4             c++;
+4a6         }
+53a         return comp;
+746     }
+a40 };
+\end{lstlisting}
+
 
 
 %%%%%%%%%%%%%%%%%%%%
@@ -1165,6 +1224,106 @@ dc8     return result;
 
 // a^b^c -> Pequeno teorema de Fermat | M = 1e9 + 7
 // binpow(a, binpow(b, c, m-1), m)
+\end{lstlisting}
+
+\subsection{Fast Walsh-Hadamard Transform}
+\begin{lstlisting}
+// conv(a, b, op) devolve c com c[t] = soma de a[i] * b[j] para (i op j) == t
+//
+// O(N log N), N = menor potencia de 2 >= max(|a|, |b|)
+//
+// fwht(a, op, inv) sozinha tambem e util:
+//   '|' direta -> f[mask] = soma de a[sub] para sub contido em mask (SOS DP)
+//   '&' direta -> f[mask] = soma de a[sup] para sup contendo mask
+
+// sem modulo
+959 void fwht(vector<ll> &a, char op, bool inv) {
+94d     int n = a.size();
+07e     for (int len = 1; len < n; len <<= 1)
+ebc         for (int i = 0; i < n; i += 2 * len)
+c0e             for (int j = i; j < i + len; j++) {
+7a6                 ll &x = a[j], &y = a[j + len];
+2f1                 if (op == '^') {
+eea                     ll u = x, v = y;
+031                     x = u + v;
+ea2                     y = u - v;
+35f                 } else if (op == '|') {
+58b                     if (!inv) y += x; 
+076                     else y -= x;
+f0f                 } else {
+e4e                     if (!inv) x += y; 
+eda                     else x -= y;
+eaa                 }
+b36             }
+209     if (op == '^' && inv) for (auto &v : a) v /= n;
+39c }
+
+199 vector<ll> conv(vector<ll> a, vector<ll> b, char op) {
+43e     int n = 1;
+9bf     while (n < (int)max(a.size(), b.size())) n <<= 1;
+a16     a.resize(n); b.resize(n);
+a21     fwht(a, op, false);
+49e     fwht(b, op, false);
+34e     for (int i = 0; i < n; i++) a[i] *= b[i];
+52f     fwht(a, op, true);
+3f5     return a;
+443 }
+
+// com modulo
+a2f const ll MOD = 998244353;
+
+333 ll pw(ll b, ll e) {
+236     ll r = 1; b %= MOD;
+c87     while (e) {
+51f         if (e & 1) r = r * b % MOD;
+703         b = b * b % MOD;
+cc2         e >>= 1;
+470     }
+4c1     return r;
+f4b }
+
+d63 void fwht_mod(vector<ll> &a, char op, bool inv) {
+94d     int n = a.size();
+07e     for (int len = 1; len < n; len <<= 1)
+ebc         for (int i = 0; i < n; i += 2 * len)
+c0e             for (int j = i; j < i + len; j++) {
+7a6                 ll &x = a[j], &y = a[j + len];
+2f1                 if (op == '^') {
+eea                     ll u = x, v = y;
+0d9                     x = (u + v) % MOD;
+f2a                     y = (u - v + MOD) % MOD;
+344                 } else if (op == '|') {
+696                     if (!inv) y = (y + x) % MOD; else y = (y - x + MOD) % MOD;
+b2a                 } else {
+dac                     if (!inv) x = (x + y) % MOD; else x = (x - y + MOD) % MOD;
+221                 }
+29f             }
+280     if (op == '^' && inv) {
+d7c         ll ni = pw(n, MOD - 2);
+458         for (auto &v : a) v = v * ni % MOD;
+c08     }
+04a }
+
+// a e b devem ter valores ja em [0, MOD)
+339 vector<ll> conv_mod(vector<ll> a, vector<ll> b, char op) {
+43e     int n = 1;
+9bf     while (n < (int)max(a.size(), b.size())) n <<= 1;
+a16     a.resize(n); b.resize(n);
+acc     fwht_mod(a, op, false);
+f64     fwht_mod(b, op, false);
+999     for (int i = 0; i < n; i++) a[i] = a[i] * b[i] % MOD;
+6da     fwht_mod(a, op, true);
+3f5     return a;
+d01 }
+
+// Exemplo:
+// Contar pares ordenados (i, j) com v[i]^v[j] == t, valores < 2^20:
+//
+//   vector<ll> cnt(1 << 20, 0);
+//   for (int x : v) cnt[x]++;
+//   vector<ll> res = conv(cnt, cnt, '^');
+//   // res[0] -= n;          tira (i, i)
+//   // res[t] /= 2;          ordenado -> nao ordenado
 \end{lstlisting}
 
 \subsection{Inversa Modular}
