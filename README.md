@@ -68,6 +68,7 @@ The primary goal is to provide C++ implementations that are high-performance, ro
 - [Binary Exponentiation](./Math/Binary%20Exponentiation.cpp)
 - [Euler's Totient Function](./Math/Phi%20Function.cpp)
 - [Extended Euclid](./Math/Extended%20Euclid.cpp)
+- [Fast Walsh-Hadamard Transform (FWHT)](./Math/FWHT.cpp)
 - [GCD and LCM](./Math/GCD%20and%20LCM.cpp)
 - [Horner's Method](./Math/Horner.cpp)
 - [Modular Inverse](./Math/ModInv.cpp)
